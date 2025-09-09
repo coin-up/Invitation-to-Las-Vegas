@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>初期化 | カジノ</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="admin-page">
+    <header>
+        <h1>初期化ページ</h1>
+    </header>
+    <main>
+        <section class="init-section">
+            <h2>データの初期化</h2>
+            <p>※以下の操作は慎重に行ってください。一度実行すると元に戻せません。</p>
+            <button id="exitProcessingBtn" class="caution">退場処理</button>
+            <button id="totalResetBtn" class="caution" disabled>全データ初期化 (無効)</button>
+            <p class="message" id="initMessage"></p>
+        </section>
+        <a href="admin.html" class="button">管理者ページに戻る</a>
+    </main>
+    <footer>
+        <p>&copy; 文化祭実行委員会</p>
+    </footer>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    <script>
+        const firebaseConfig = {
+        apiKey: "AIzaSyAweBQJ17LYvPsfYUCBLygwdehoTEOrsiQ",
+        authDomain: "project-7411251555753678403.firebaseapp.com",
+        databaseURL: "https://project-7411251555753678403-default-rtdb.firebaseio.com",
+        projectId: "project-7411251555753678403",
+        storageBucket: "project-7411251555753678403.firebasestorage.app",
+        messagingSenderId: "172462885590",
+        appId: "1:172462885590:web:bf2ca6b6e7e668f1445777"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('exitProcessingBtn').addEventListener('click', () => {
+                if (confirm('全ての参加者の状態を「退場済み」に変更します。よろしいですか？')) {
+                    db.ref('users').once('value', snapshot => {
+                        const updates = {};
+                        snapshot.forEach(childSnapshot => {
+                            const userId = childSnapshot.key;
+                            updates[`users/${userId}/status`] = '退場済み';
+                        });
+                        db.ref().update(updates)
+                            .then(() => document.getElementById('initMessage').textContent = '退場処理が完了しました。')
+                            .catch(error => document.getElementById('initMessage').textContent = '退場処理に失敗しました: ' + error.message);
+                    });
+                }
+            });
+            document.getElementById('totalResetBtn').addEventListener('click', () => {
+                document.getElementById('initMessage').textContent = 'このボタンは無効化されています。全データ削除はFirebase管理画面から手動で行ってください。';
+            });
+        });
+    </script>
+</body>
+</html>

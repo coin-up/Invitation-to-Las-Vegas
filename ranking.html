@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ランキング | カジノ</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="ranking-page">
+    <header>
+        <h1>ランキング</h1>
+    </header>
+    <main>
+        <div id="rankingContainer">
+            <table>
+                <thead>
+                    <tr>
+                        <th>順位</th>
+                        <th>ID</th>
+                        <th>ニックネーム</th>
+                        <th>コイン数</th>
+                        <th>状態</th>
+                    </tr>
+                </thead>
+                <tbody id="rankingTableBody">
+                    </tbody>
+            </table>
+        </div>
+        <a id="backToParticipantBtn" class="button">参加者ページに戻る</a>
+    </main>
+    <footer>
+        <p>&copy; 文化祭実行委員会</p>
+    </footer>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    <script>
+        const firebaseConfig = {
+        apiKey: "AIzaSyAweBQJ17LYvPsfYUCBLygwdehoTEOrsiQ",
+        authDomain: "project-7411251555753678403.firebaseapp.com",
+        databaseURL: "https://project-7411251555753678403-default-rtdb.firebaseio.com",
+        projectId: "project-7411251555753678403",
+        storageBucket: "project-7411251555753678403.firebasestorage.app",
+        messagingSenderId: "172462885590",
+        appId: "1:172462885590:web:bf2ca6b6e7e668f1445777"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+        document.addEventListener('DOMContentLoaded', () => {
+            const rankingTableBody = document.getElementById('rankingTableBody');
+            const params = new URLSearchParams(window.location.search);
+            const myId = params.get('id');
+            const backBtn = document.getElementById('backToParticipantBtn');
+
+            if (myId) {
+                backBtn.href = `index.html?id=${myId}`;
+            } else {
+                backBtn.href = `index.html`;
+            }
+
+            const renderRanking = (data) => {
+                // コイン数（降順）、次に更新時間（昇順）でソート
+                const sortedData = Object.values(data).sort((a, b) => {
+                    if (b.coins !== a.coins) {
+                        return b.coins - a.coins;
+                    }
+                    return a.lastUpdated - b.lastUpdated;
+                });
+                rankingTableBody.innerHTML = '';
+                sortedData.forEach((user, index) => {
+                    const row = document.createElement('tr');
+                    if (user.id === myId) {
+                        row.classList.add('highlight-me');
+                    }
+                    row.innerHTML = `
+                        <td>${index + 1}</td>
+                        <td>${user.id}</td>
+                        <td>${user.nickname}</td>
+                        <td>${user.coins}</td>
+                        <td>${user.status}</td>
+                    `;
+                    rankingTableBody.appendChild(row);
+                });
+            };
+            db.ref('users').on('value', snapshot => {
+                const users = snapshot.val();
+                if (users) {
+                    const data = Object.keys(users).map(key => ({
+                        id: key,
+                        nickname: users[key].nickname,
+                        coins: users[key].coins,
+                        lastUpdated: users[key].lastUpdated,
+                        status: users[key].status
+                    }));
+                    renderRanking(data);
+                }
+            });
+        });
+    </script>
+</body>
+</html>

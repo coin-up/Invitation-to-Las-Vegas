@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>管理者ページ | カジノ</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="admin-page">
+    <header>
+        <h1>管理者ページ</h1>
+    </header>
+    <main>
+        <section class="qr-reader-section">
+            <h2>参加者IDを読み込む</h2>
+            <div id="qr-reader" style="width: 100%;"></div>
+            <div id="qr-reader-results"></div>
+        </section>
+        <section class="control-section">
+            <h2>コイン操作</h2>
+            <p><strong>操作対象ID:</strong> <span id="targetUserId">未読込</span></p>
+            <p><strong>現在のコイン:</strong> <span id="currentCoins">...</span></p>
+            <p><strong>操作量:</strong> <span id="coinChangeValue">0</span></p>
+            <input type="range" id="coinChangeRange" min="-5" max="5" value="0">
+            <p><strong>操作後コイン:</strong> <span id="futureCoins">...</span></p>
+            <button id="confirmBtn" disabled>確定</button>
+            <button id="퇴장처리Btn" disabled>退場処理</button>
+            <p class="message" id="adminMessage"></p>
+        </section>
+    </main>
+    <footer>
+        <p>&copy; 文化祭実行委員会</p>
+    </footer>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <script>
+        const firebaseConfig = {
+        apiKey: "AIzaSyAweBQJ17LYvPsfYUCBLygwdehoTEOrsiQ",
+        authDomain: "project-7411251555753678403.firebaseapp.com",
+        databaseURL: "https://project-7411251555753678403-default-rtdb.firebaseio.com",
+        projectId: "project-7411251555753678403",
+        storageBucket: "project-7411251555753678403.firebasestorage.app",
+        messagingSenderId: "172462885590",
+        appId: "1:172462885590:web:bf2ca6b6e7e668f1445777"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+        document.addEventListener('DOMContentLoaded', () => {
+            const qrCodeScanner = new Html5Qrcode('qr-reader');
+            const qrCodeConfig = { fps: 10, qrbox: 250 };
+            let scannedId = null;
+            qrCodeScanner.start({ facingMode: "environment" }, qrCodeConfig, (decodedText) => {
+                scannedId = decodedText.split('id=')[1];
+                if (scannedId) {
+                    document.getElementById('targetUserId').textContent = scannedId;
+                    const userRef = db.ref('users/' + scannedId);
+                    userRef.once('value', snapshot => {
+                        const user = snapshot.val();
+                        if (user) {
+                            document.getElementById('currentCoins').textContent = user.coins;
+                            updateFutureCoins();
+                            document.getElementById('confirmBtn').disabled = false;
+                            document.getElementById('퇴장처리Btn').disabled = false;
+                        } else {
+                            document.getElementById('adminMessage').textContent = 'ユーザーが見つかりません。';
+                        }
+                    });
+                }
+            }, (errorMessage) => {});
+            const rangeInput = document.getElementById('coinChangeRange');
+            const changeValueSpan = document.getElementById('coinChangeValue');
+            const futureCoinsSpan = document.getElementById('futureCoins');
+            const updateFutureCoins = () => {
+                const currentCoins = parseInt(document.getElementById('currentCoins').textContent);
+                const changeValue = parseInt(rangeInput.value);
+                changeValueSpan.textContent = changeValue;
+                futureCoinsSpan.textContent = currentCoins + changeValue;
+            };
+            rangeInput.addEventListener('input', updateFutureCoins);
+            document.getElementById('confirmBtn').addEventListener('click', () => {
+                if (!scannedId) return;
+                const changeValue = parseInt(rangeInput.value);
+                const userRef = db.ref('users/' + scannedId);
+                userRef.transaction(currentData => {
+                    if (currentData) {
+                        currentData.coins += changeValue;
+                        currentData.lastUpdated = firebase.database.ServerValue.TIMESTAMP; // コイン操作時にタイムスタンプを更新
+                    }
+                    return currentData;
+                }, (error, committed) => {
+                    if (error) {
+                        document.getElementById('adminMessage').textContent = 'トランザクションに失敗しました。';
+                    } else if (committed) {
+                        document.getElementById('adminMessage').textContent = `コインを${changeValue}枚操作しました。`;
+                        document.getElementById('currentCoins').textContent = futureCoinsSpan.textContent;
+                    }
+                });
+            });
+            document.getElementById('퇴장처리Btn').addEventListener('click', () => {
+                if (!scannedId) return;
+                db.ref('users/' + scannedId + '/status').set('退場済み')
+                    .then(() => {
+                        document.getElementById('adminMessage').textContent = '退場処理を完了しました。';
+                    })
+                    .catch(error => {
+                        document.getElementById('adminMessage').textContent = '退場処理に失敗しました: ' + error.message;
+                    });
+            });
+        });
+    </script>
+</body>
+</html>

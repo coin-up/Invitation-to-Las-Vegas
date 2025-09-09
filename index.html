@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>参加者ページ | カジノ</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="participant-page">
+    <header>
+        <h1>参加者ページ</h1>
+    </header>
+    <main>
+        <section class="info-section">
+            <p><strong>ID:</strong> <span id="userId">...</span></p>
+            <p><strong>ニックネーム:</strong> <span id="nicknameDisplay">...</span></p>
+            <p><strong>現在のコイン:</strong> <span id="coinCount">...</span>枚</p>
+            <p><strong>状態:</strong> <span id="userStatus">...</span></p>
+        </section>
+        <section class="action-section">
+            <h2>ニックネーム変更</h2>
+            <input type="text" id="nicknameInput" placeholder="新しいニックネーム">
+            <button id="updateNicknameBtn">変更する</button>
+            <p class="message" id="nicknameMessage"></p>
+        </section>
+        <a id="rankingLink" class="button">ランキングを見る</a>
+    </main>
+    <footer>
+        <p>&copy; 文化祭実行委員会</p>
+    </footer>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    <script>
+        const firebaseConfig = {
+        apiKey: "AIzaSyAweBQJ17LYvPsfYUCBLygwdehoTEOrsiQ",
+        authDomain: "project-7411251555753678403.firebaseapp.com",
+        databaseURL: "https://project-7411251555753678403-default-rtdb.firebaseio.com",
+        projectId: "project-7411251555753678403",
+        storageBucket: "project-7411251555753678403.firebasestorage.app",
+        messagingSenderId: "172462885590",
+        appId: "1:172462885590:web:bf2ca6b6e7e668f1445777"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+        document.addEventListener('DOMContentLoaded', () => {
+            const params = new URLSearchParams(window.location.search);
+            let userId = params.get('id');
+            if (!userId) {
+                const randomId = Math.floor(100000 + Math.random() * 900000);
+                window.location.href = `${window.location.origin}${window.location.pathname}?id=${randomId}`;
+                return;
+            }
+            document.getElementById('rankingLink').href = `ranking.html?id=${userId}`;
+            const userRef = db.ref('users/' + userId);
+            userRef.once('value', snapshot => {
+                if (!snapshot.exists()) {
+                    db.ref('users/' + userId).set({
+                        nickname: '未設定',
+                        coins: 20,
+                        lastUpdated: firebase.database.ServerValue.TIMESTAMP, // 新規作成時にタイムスタンプを設定
+                        status: '参加中'
+                    });
+                    alert('初ログインです！コイン20枚をプレゼント！');
+                }
+            });
+            userRef.on('value', snapshot => {
+                const user = snapshot.val();
+                if (user) {
+                    document.getElementById('userId').textContent = userId;
+                    document.getElementById('nicknameDisplay').textContent = user.nickname;
+                    document.getElementById('coinCount').textContent = user.coins;
+                    document.getElementById('userStatus').textContent = user.status;
+                }
+            });
+            document.getElementById('updateNicknameBtn').addEventListener('click', () => {
+                const newNickname = document.getElementById('nicknameInput').value;
+                if (newNickname) {
+                    userRef.child('nickname').set(newNickname)
+                        .then(() => {
+                            document.getElementById('nicknameMessage').textContent = 'ニックネームを変更しました！';
+                            document.getElementById('nicknameInput').value = '';
+                        })
+                        .catch(error => {
+                            document.getElementById('nicknameMessage').textContent = '変更に失敗しました: ' + error.message;
+                        });
+                }
+            });
+        });
+    </script>
+</body>
+</html>
